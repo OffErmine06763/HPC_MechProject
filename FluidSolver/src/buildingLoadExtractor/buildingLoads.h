@@ -5,16 +5,19 @@
 #include "volFields.H"
 #include "surfaceFields.H"
 
+#include <vector>
+
 namespace Foam
 {
 
 class buildingLoads : public functionObjects::fvMeshFunctionObject
 {
 private:
-    word patchName_;
+    wordList patchNames_;
     word pressureFieldName_;
 
-    label patchID_;
+    std::vector<label> patchIDs_;
+    std::vector<fileName> outputDirs_;
 
     void calculateLoads();
 

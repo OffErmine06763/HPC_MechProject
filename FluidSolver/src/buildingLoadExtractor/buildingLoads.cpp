@@ -14,7 +14,7 @@ addToRunTimeSelectionTable(functionObject, buildingLoads, dictionary);
 
 
 buildingLoads::buildingLoads(const word& name, const Time& runTime, const dictionary& dict)
-    : fvMeshFunctionObject(name, runTime, dict), patchName_(""), pressureFieldName_(""), patchID_(-1)
+    : fvMeshFunctionObject(name, runTime, dict), patchNames_(), pressureFieldName_(""), patchIDs_()
 {
     read(dict);
 }
@@ -26,13 +26,28 @@ bool buildingLoads::read(const dictionary& dict)
 {
     fvMeshFunctionObject::read(dict);
 
-    dict.readIfPresent("patch", patchName_);
+    dict.readIfPresent("patches", patchNames_);
     dict.readIfPresent("pressureField", pressureFieldName_);
 
-    patchID_ = mesh_.boundaryMesh().findPatchID(patchName_);
+    // Validate patches
+    forAll(patchNames_, patchi)
+    {
+        const word& patchName = patchNames_[patchi];
+        const label patchID = mesh_.boundaryMesh().findPatchID(patchName);
+        
+        if (patchID < 0)
+            FatalErrorInFunction << "Cannot find patch " << patchName << exit(FatalError);
+        patchIDs_.push_back(patchID);
+    }
 
-    if (patchID_ < 0)
-        FatalErrorInFunction << "Cannot find patch " << patchName_ << exit(FatalError);
+    // Create output directories
+    forAll(patchNames_, patchi)
+    {
+        const word& patchName = patchNames_[patchi];
+        const fileName outputDir = mesh_.time().globalPath() / "loads" / patchName;
+        outputDirs_.push_back(outputDir);
+        mkDir(outputDir);
+    }
 
     return true;
 }
@@ -50,70 +65,62 @@ bool buildingLoads::execute()
 
 bool buildingLoads::write()
 {
-    // Retrieve the pressure field
-    const volScalarField& p = mesh_.lookupObject<volScalarField>(pressureFieldName_);
-
-    // Retrieve the building patch
-    const fvPatch& patch = mesh_.boundary()[patchID_];
-
-    const vectorField& Sf = patch.Sf();
-    const vectorField& Cf = patch.Cf();
-
-    const scalarField& pPatch = p.boundaryField()[patchID_];
-
-    // Create output directory
-    const fileName outputDir = mesh_.time().globalPath() / "postProcessing" / "buildingLoads";
-
-    mkDir(outputDir);
-
-    // One CSV file per timestep
-    const fileName outputFile = outputDir / (mesh_.time().timeName() + ".csv");
-
-    OFstream file(outputFile);
-
-    // CSV header
-
-    file
-        << "faceID,"
-        << "x,y,z,"
-        << "area,"
-        << "pressure,"
-        << "Fx,Fy,Fz,"
-        << "forceMagnitude"
-        << nl;
-
-    // Loop over faces
-
-    forAll(Sf, faceI)
+    forAll(patchIDs_, patchi)
     {
-        const scalar area = mag(Sf[faceI]);
+        const label& patchID = patchIDs_[patchi];
+        const fileName& outputDir = outputDirs_[patchi];
 
-        const vector centre = Cf[faceI];
+        // Retrieve the pressure and shear stress field
+        const volScalarField& p   = mesh_.lookupObject<volScalarField>(pressureFieldName_);
+        // const volVectorField& tau = mesh_.lookupObject<volVectorField>("wallShearStress");
 
-        const scalar pressure = pPatch[faceI];
+        // Retrieve the building patch
+        const fvPatch& patch = mesh_.boundary()[patchID];
 
-        // Pressure force on the solid.
-        // Sf is oriented outward from the fluid cell.
+        const vectorField& Sf = patch.Sf();
+        const vectorField& Cf = patch.Cf();
 
-        const vector force = -pressure * Sf[faceI];
+        const scalarField& pPatch = p.boundaryField()[patchID];
+        // const fvPatchVectorField& tauPatch = tau.boundaryField()[patchID];
 
-        const scalar forceMagnitude = mag(force);
+        // One CSV file per timestep
+        const fileName outputFile = outputDir / (mesh_.time().timeName() + ".csv");
+        OFstream file(outputFile);
 
+        // CSV header
         file
-            << faceI << ","
-            << centre.x() << ","
-            << centre.y() << ","
-            << centre.z() << ","
-            << area << ","
-            << pressure << ","
-            << force.x() << ","
-            << force.y() << ","
-            << force.z() << ","
-            << forceMagnitude
+            << "faceID,"
+            << "center_x,center_y,center_z,"
+            << "normal_x,normal_y,normal_z,"
+            << "area,pressure,"
+            << "pFx,pFy,pFz,"
+            // << "sFx,sFy,sFz,"
             << nl;
-    }
 
-    Info << "buildingLoads: wrote " << outputFile << endl;
+        // Loop over faces
+        forAll(Sf, faceI)
+        {
+            const scalar area     = mag(Sf[faceI]);
+            const vector normal   = Sf[faceI] / area;
+            const vector centre   = Cf[faceI];
+            const scalar pressure = pPatch[faceI];
+
+            // Pressure and shear force on the solid.
+            const vector p_force = -pressure * Sf[faceI];
+            // const vector s_force = tauPatch[faceI] * area;
+
+            file
+                << faceI << ","
+                << centre.x() << "," << centre.y() << "," << centre.z() << "," 
+                << normal.x() << "," << normal.y() << "," << normal.z() << "," 
+                << area << "," << pressure << ","
+                << p_force.x() << "," << p_force.y() << "," << p_force.z() << ","
+                // << s_force.x() << "," << s_force.y() << "," << s_force.z() << ","
+                << nl;
+        }
+
+        Info << "buildingLoads: wrote " << outputFile << endl;
+    }
 
     return true;
 }

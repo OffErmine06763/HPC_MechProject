@@ -58,22 +58,15 @@ functions
     buildingLoads
     {
         type            buildingLoads;
-
         libs            ("libbuildingLoads.so");
 
-        patch           building_front;
-
-        // in the future
-        // patches (building_front building_back building_roof);
-
+        patches         (building_front building_right building_left building_back);
         pressureField   p;
 
-        // Execute at every timestep
+        // Execute and write at every timestep
         executeControl  timeStep;
-        executeInterval 1;
-
-        // Write at every timestep
         writeControl    timeStep;
+        executeInterval 1;
         writeInterval   1;
     }
 }

@@ -70,17 +70,17 @@ def _move_results(output_directory: Path):
         if path.is_dir() and pattern.fullmatch(path.name):
             shutil.move(str(path), str(states_dst_dir / path.name))
 
-    postproc_src_dir = environment.fluid_dir / "postProcessing"
-    postproc_dst_dir = output_directory / "post_processing"
-    postproc_dst_dir.mkdir(parents=True, exist_ok=True)
+    loads_src_dir = environment.fluid_dir / "loads"
+    loads_dst_dir = output_directory / "loads"
+    loads_dst_dir.mkdir(parents=True, exist_ok=True)
 
-    for path in postproc_src_dir.iterdir():
-        shutil.move(str(path), str(postproc_dst_dir / path.name))
+    for path in loads_src_dir.iterdir():
+        shutil.move(str(path), str(loads_dst_dir / path.name))
 
     logger.info("Fluid simulation outputs moved")
 
 
-def run_fluid_simulation(config: ExecutionConfig):
+def run_fluid_simulation(config: ExecutionConfig, fluid_output_directory: Path):
     """
     Runs all the steps of the fluid simulation.
     Outputs are redirected to log files in the output directory.
@@ -92,13 +92,10 @@ def run_fluid_simulation(config: ExecutionConfig):
     """
 
     logger = logging.getLogger(__name__)
-    fluid_output_directory = environment.output_dir / Path("fluid")
-    log_directory          = environment.output_dir / Path("fluid/logs")
-    fluid_output_directory.mkdir(parents=True, exist_ok=True)
-    log_directory         .mkdir(parents=True, exist_ok=True)
+    log_directory = fluid_output_directory / "logs"
+    log_directory.mkdir(parents=True, exist_ok=True)
 
     _run_simulation(config, log_directory)
-    # TODO: the following should be done only if a flag is set in the config file
     _move_results(fluid_output_directory)
 
     logger.info("Fluid simulation completed successfully")

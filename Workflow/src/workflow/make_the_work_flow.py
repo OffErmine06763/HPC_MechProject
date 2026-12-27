@@ -39,19 +39,6 @@ def parse_arguments():
 
 
 
-
-
-def create_output_directory() -> Path:
-    directory = environment.output_dir
-
-    # Delete all existing contents if the directory exists
-    delete_path(directory)
-
-    # Create the directory
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory
-
-
 def main():
     """Main application entry point."""
 
@@ -70,9 +57,11 @@ def main():
         if config.sim.execution.effective_processors != 1:
             logger.info(f"Parallel execution on {config.sim.execution.effective_processors} processors")
 
-        # Execute pipeline
+        # prepare the output directory
         environment.output_dir = environment.workflow_dir / Path("runs") / args.simulation
-        create_output_directory()
+        environment.output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Execute pipeline
         run_pipeline(config=config, stage=args.stage)
 
         logger.info("Workflow completed successfully!")
