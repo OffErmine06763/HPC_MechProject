@@ -164,7 +164,7 @@ def write_calculix_inp(
         inp.write("*NODE\n")
         for _, nodes, _ in groups:
             for x, y, z in nodes:
-                inp.write(f"{node_id}, {x:.16g}, {y:.16g}, {z:.16g}\n")
+                inp.write(f"{node_id}, {x:.8f}, {y:.8f}, {z:.8f}\n")
                 node_id += 1
                 node_count += 1
 

@@ -22,7 +22,7 @@ def _write_dictionaries(fluid_config: FluidConfig, execution_config: ExecutionCo
         raise subprocess.CalledProcessError(return_code, command)
 
 
-def _move_files(fluid_config: FluidConfig, execution_config: ExecutionConfig):
+def _copy_files(fluid_config: FluidConfig, execution_config: ExecutionConfig):
     src = environment.workflow_dir / "geometry/for_fluid/building_separated.stl"
     dst = environment.fluid_dir / "constant/triSurface/building_separated.stl"
     dst.parent.mkdir(exist_ok=True, parents=True)
@@ -44,7 +44,7 @@ def prepare_case(fluid_config: FluidConfig, execution_config: ExecutionConfig):
     logger = logging.getLogger(__name__)
 
     _write_dictionaries(fluid_config, execution_config)
-    _move_files(fluid_config, execution_config)
+    _copy_files(fluid_config, execution_config)
     _restore_initial_conditions()
 
     logger.info("OpenFOAM case ready")

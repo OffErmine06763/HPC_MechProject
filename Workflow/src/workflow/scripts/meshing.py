@@ -1,12 +1,14 @@
 import argparse
 
 from workflow.geometry.mesher import *
+from workflow.geometry.beam_inp import generate_beam_inp
 from workflow.environment import environment
 
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--geometry-dir", type=Path)
+    parser.add_argument("--beam", action="store_true", required=False, help="if present, generates the inp of a beam")
+    parser.add_argument("--geometry-dir", type=Path, default=None)
     parser.add_argument("--min-size", type=float, default=0.20, help="minimum mesh size in m")
     parser.add_argument("--max-size", type=float, default=2.00, help="maximum mesh size in m")
     parser.add_argument(
@@ -25,10 +27,8 @@ def parse_arguments() -> argparse.Namespace:
     return args
 
 
-def main() -> int:
-    environment.initialize()
-    args = parse_arguments()
 
+def mesh_stl(args):
     geometry_dir = environment.workflow_dir / "geometry/for_meshing" / args.geometry_dir
     output_dir = environment.workflow_dir / "geometry/meshes" / args.geometry_dir.parent
     stl_files = sorted(geometry_dir.glob("*.stl"))
@@ -83,6 +83,30 @@ def main() -> int:
         return 0
     finally:
         gmsh.finalize()
+
+
+def mesh_beam(args):
+    out_dir = environment.workflow_dir / "geometry/meshes"
+    out_dir.mkdir(exist_ok=True, parents=True)
+    generate_beam_inp(
+        output_path=out_dir / "beam.inp",
+        nx=4, ny=4, nz=24,
+    )
+    return 0
+
+
+
+def main() -> int:
+    environment.initialize()
+    args = parse_arguments()
+
+    if args.beam:
+        return mesh_beam(args)
+    elif args.geometry_dir:
+        return mesh_stl(args)
+    else:
+        print("ERROR: provide either '--beam' or '--geometry-dir <dir>'")
+    return 0
 
 
 if __name__ == "__main__":

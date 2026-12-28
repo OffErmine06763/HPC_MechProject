@@ -1,19 +1,21 @@
-from pathlib import Path
 import logging
 import shutil
 import yaml
+from pathlib import Path
 from typing import Literal
 
 from workflow.fluid.setup import prepare_case
+from workflow.solid.setup import prepare_solid_simulation
 from workflow.fluid.runner import run_fluid_simulation, clean_fluid_simulation
 from workflow.solid.runner import run_solid_simulation, clean_solid_simulation
+from workflow.coupling.mapping import map_forces
+from workflow.coupling.inp_loader import load_inp
 from workflow.config.config import WorkflowConfig, FluidConfig, SolidConfig, ExecutionConfig, InfoConfig
 from workflow.environment import environment
-from workflow.utils.utils import delete_dir_content
 
 
-Stage = Literal["fluid", "solid", "postprocessing"]
-STAGES: list[Stage] = ["fluid", "solid", "postprocessing"]
+Stage = Literal["fluid", "coupling", "solid", "postprocessing"]
+STAGES: list[Stage] = ["fluid", "coupling", "solid", "postprocessing"]
 
 class ExecutionInfo(InfoConfig):
     model_config = {"frozen": False}
@@ -32,22 +34,23 @@ def fluid_pipeline(fluid_config: FluidConfig, execution_config: ExecutionConfig)
 
 def coupling_pipeline(fluid_config: FluidConfig, solid_config: SolidConfig):
     fluid_output_directory = get_stage_output_dir("fluid")
-    loads_src_dir = fluid_output_directory / "loads"
-    loads_dst_dir = environment.solid_dir  / "data"
-    loads_dst_dir.mkdir(parents=True, exist_ok=True)
-    delete_dir_content(loads_dst_dir)
-    for path in loads_src_dir.iterdir():
-        if path.is_dir():
-            shutil.copytree(str(path), str(loads_dst_dir / path.name))
-        else:
-            shutil.copy2(str(path), str(loads_dst_dir / path.name))
+    loads_dir = fluid_output_directory / "loads"
+    inp_path = environment.workflow_dir / "geometry/meshes" / f"{solid_config.mesh}.inp"
+
+    coupling_output_directory = get_stage_output_dir("coupling")
+    coupling_output_directory.mkdir(parents=True, exist_ok=True)
+
+    mapped_loads = map_forces(inp_path, loads_dir)
+    load_inp(inp_path, mapped_loads, coupling_output_directory)
 
 
 def solid_pipeline(config: SolidConfig):
     solid_output_directory = get_stage_output_dir("solid")
     solid_output_directory.mkdir(parents=True, exist_ok=True)
+    coupling_output_directory = get_stage_output_dir("coupling")
     
     clean_solid_simulation()
+    prepare_solid_simulation(coupling_output_directory)
     run_solid_simulation(solid_output_directory)
     clean_solid_simulation()
 
@@ -92,11 +95,17 @@ def run_pipeline(config: WorkflowConfig, stage: Literal[Stage, "all"] = "all"):
         current_stage_i += 1
 
 
-    if current_stage_i < len(requested_stages) and requested_stages[current_stage_i] == "solid":
+    if current_stage_i < len(requested_stages) and requested_stages[current_stage_i] == "coupling":
         logger.info("Coupling...")
         coupling_pipeline(config.fluid, config.solid)
         logger.info("Coupling... done!")
 
+        state.stage = "coupling"
+        write_sim_progress(state)
+        current_stage_i += 1
+
+
+    if current_stage_i < len(requested_stages) and requested_stages[current_stage_i] == "solid":
         logger.info("Solid simulation...")
         solid_pipeline(config.solid)
         logger.info("Solid simulation... done!")

@@ -30,7 +30,7 @@ def parse_arguments():
     parser.add_argument(
         "--stage",
         type=str,
-        choices=["all", "fluid", "solid", "postprocessing"],
+        choices=["all", "fluid", "coupling", "solid", "postprocessing"],
         default="all",
         help="Workflow stage to execute."
     )

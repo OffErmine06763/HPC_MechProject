@@ -71,7 +71,7 @@ class SolidConfig(BaseModel):
     """Solid simulation parameters"""
     model_config = {"frozen": True}
 
-    tmp: float = 1
+    mesh: str
 
     @model_validator(mode="after")
     def validate(self) -> Self:

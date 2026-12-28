@@ -1,12 +1,13 @@
 # Fluid Solver
 
-## Execution
+The intended usage is through the workflow, see [Workflow/README.md](../Workflow/README.md)
 
-See [Workflow](../Workflow/).
+
+**[The following is DEPRECATED, left for reference while writing the Workflow README]**
+
 
 ## Current Simulation Setup
 
-**[DEPRECATED, left for reference while writing the Workflow README]**
 
 This section summarizes the current configuration of the OpenFOAM simulation, including the computational domain, mesh, boundary conditions, initial water distribution, and building geometry.
 

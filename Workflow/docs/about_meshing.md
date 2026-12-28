@@ -37,3 +37,7 @@ Mesh size can be specified from command line:
     workflow-meshing \
         --min-size 0.20 --max-size 0.75 \
         --geometry-name geo
+
+Alternatively, to generate the mesh of a beam 20x20x48 with the base centered in the origin
+
+    workflow-meshing --beam

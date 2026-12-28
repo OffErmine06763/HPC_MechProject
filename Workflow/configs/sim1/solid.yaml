@@ -1,1 +1,1 @@
-do_meshing: false
+mesh: "beam"

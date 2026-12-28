@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+cd "${0%/*}" || exit                                # Run from this directory
+
+cd data
+
+ccx -i building
+ccx2paraview building.frd vtu
+
+echo "done!"

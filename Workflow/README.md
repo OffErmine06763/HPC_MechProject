@@ -2,6 +2,12 @@
 
 Code to automate execution of the simulation.
 
+## Dependencies
+
+OpenFOAM v2306, CalculiX
+
+    sudo apt install calculix-ccx
+
 ## Project Structure
 
     Workflow/
@@ -23,7 +29,11 @@ Code to automate execution of the simulation.
         │   ├── setup.py          # OpenFOAM case preparation
         │   └── runner.py         # OpenFOAM case execution
         ├── coupling/             # extract fluid sim results and convert to solid input
+        │   ├── inp_loader.py     # add nodal loading to the .inp file
+        │   └── mapping.py        # convert building face forces to nodal forces
         ├── solid/
+        │   ├── setup.py          # CalculiX case preparation
+        │   └── runner.py         # CalculiX case execution
         ├── post/                 # postprocessing
         ├── geometry/             # code to generate building geometries
         │
@@ -46,6 +56,14 @@ From Workflow directory (with venv activated)
     workflow-run <configuration path>
 
 This will execute a simulation according to the parameters contained in the configuration files under `configs/<configuration path>/`
+
+A single step in the simulation can be executed without performing the previous ones
+
+    workflow-run <config> --stage <all | fluid | coupling | solid | postprocessing>
+
+The last performed stage is reported in `runs/<configuration path>/info.yaml`.  
+> A stage can be performed if `info.yaml` reports as the last executed stage any stage after (and including) the stage before the requested one.  
+> Re-executing a stage erases all the outputs from the following stages, as they become outdated.
 
 ## Defining a Simulation
 
